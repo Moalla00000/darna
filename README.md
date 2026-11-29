@@ -318,6 +318,11 @@ printed (the old one stops working).
 - **Plain HTTP.** Traffic between the phone and the ESP32 is unencrypted. Use a
   WPA2/WPA3 network you trust; avoid public or guest Wi-Fi. Someone who can
   sniff the LAN and capture a bearer token could open the door.
+  On Android, cleartext HTTP traffic is strictly scoped to the controller's static IP
+  (`192.168.1.200`) via `android/app/src/main/res/xml/network_security_config.xml`,
+  and all other cleartext traffic is disabled globally (`base-config cleartextTrafficPermitted="false"`).
+  If you change `ESP32_BASE_URL` to a different static IP address, you must update
+  `network_security_config.xml` to match.
 - **Bearer tokens.** Device tokens are 256-bit random values, stored as SHA-256
   hashes in the ESP32's NVS. The phone stores its own token in encrypted
   storage. Device bearer tokens are never logged by the firmware; only the

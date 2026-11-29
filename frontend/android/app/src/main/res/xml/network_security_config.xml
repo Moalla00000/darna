@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true">
-        <trust-anchors>
-            <certificates src="system" />
-        </trust-anchors>
-    </base-config>
+    <!-- Cleartext HTTP is disabled by default for all destinations -->
+    <base-config cleartextTrafficPermitted="false" />
+
+    <!--
+        Scoped cleartext HTTP traffic allowed ONLY to the ESP32 controller.
+        This IP address must match ESP32_BASE_URL in frontend/.env and LOCAL_IP
+        in backend/include/secrets.h. Update this entry if the controller's
+        static IP address changes.
+    -->
     <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="true">192.168.1.200</domain>
-        <domain includeSubdomains="true">localhost</domain>
+        <domain includeSubdomains="false">192.168.1.200</domain>
     </domain-config>
 </network-security-config>
