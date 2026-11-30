@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:darna/core/constants.dart';
 import 'package:darna/services/esp32_service.dart';
 import 'package:darna/services/token_storage.dart';
@@ -91,6 +92,8 @@ class _HomeScreenState extends State<HomeScreen> {
       _isLoading = true;
     });
 
+    HapticFeedback.mediumImpact();
+
     final (success, message) = await _esp32Service.openDoor(token: token);
 
     if (!mounted) return;
@@ -99,6 +102,8 @@ class _HomeScreenState extends State<HomeScreen> {
       // Keep "Opening Door..." and loading state active while the physical servo is moving
       await Future.delayed(AppConstants.doorOperationDuration);
       if (!mounted) return;
+
+      HapticFeedback.heavyImpact();
 
       setState(() {
         _isLoading = false;
@@ -127,6 +132,8 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       });
     } else {
+      HapticFeedback.vibrate();
+
       setState(() {
         _isLoading = false;
         _status = DoorStatus.error;
