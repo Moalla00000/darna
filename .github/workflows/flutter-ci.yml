@@ -23,7 +23,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Java 17 (Temurin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
@@ -42,8 +42,13 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
+      # Temporarily non-fatal analyzer infos: newer stable Flutter flags
+      # package:flutter/material.dart as deprecated in favor of
+      # package:material_ui/material_ui.dart. These are info-level only and
+      # will be addressed by migrating the imports in a separate commit. Until
+      # then, warnings and errors still fail the build.
       - name: Analyze Flutter code
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Check for Flutter tests
         id: check-tests
