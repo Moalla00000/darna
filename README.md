@@ -1,5 +1,7 @@
 # Darna
 
+![Flutter CI](https://github.com/Moalla00000/darna/actions/workflows/flutter-ci.yml/badge.svg)
+
 **Darna** is a self-hosted smart door lock. An ESP32 board drives a servo that
 unlocks your door, and a Flutter Android app lets you open it from your phone
 over your home Wi-Fi. Everything stays on your local network — there is no
@@ -387,6 +389,25 @@ darna/
 ├── LICENSE
 └── README.md
 ```
+
+---
+
+## CI
+
+GitHub Actions runs `.github/workflows/flutter-ci.yml` on every push and pull
+request to `main`, and manually via `workflow_dispatch`. It:
+
+- checks out the repo,
+- sets up Java 17 (Temurin) and the Flutter SDK (stable channel),
+- creates `frontend/.env` from `frontend/.env.example` (no real credentials),
+- runs `flutter pub get`, `flutter analyze` and `flutter test`,
+- builds a release APK with `flutter build apk --release --split-per-abi`,
+- uploads the APKs as the `darna-apk` artifact, retained for 14 days.
+
+**Signing:** the CI build has no keystore or `key.properties`, so it falls back
+to the debug signing key. The APK is unsigned/debug-signed for now; proper
+release signing will be added later once a keystore and `key.properties` can be
+provisioned securely.
 
 ---
 
