@@ -66,9 +66,13 @@ jobs:
       - name: Build release APK (split per ABI)
         run: flutter build apk --release --split-per-abi
 
+      # `uses:` steps ignore `defaults.run.working-directory`, so the path must
+      # be relative to the repo root. The build runs in `frontend/`, so the APKs
+      # are at frontend/build/app/outputs/flutter-apk/ from the repo root.
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
           name: darna-apk
-          path: build/app/outputs/flutter-apk/*.apk
+          path: frontend/build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
           retention-days: 14
