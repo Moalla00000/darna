@@ -9,7 +9,7 @@ instructions.
 
 1. Copy the environment file and set your ESP32 address:
    ```bash
-   cp ../.env.example .env
+   cp .env.example .env
    ```
 2. Install dependencies and run:
    ```bash

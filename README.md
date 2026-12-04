@@ -201,7 +201,7 @@ assigned address from the Serial Monitor.
 From the repository root (`cd ..` if you are still in `backend/`):
 
 ```bash
-cp .env.example frontend/.env
+cp frontend/.env.example frontend/.env
 ```
 
 Edit `frontend/.env` and set the ESP32 address (no trailing slash):
@@ -307,7 +307,7 @@ printed (the old one stops working).
 | "Failed to connect" in the app | `ESP32_BASE_URL` does not match the ESP32's actual IP, the ESP32 is offline, or the phone is on a different network. Ping the IP from a computer on the same Wi-Fi. |
 | A token is not accepted | The setup token was already used or invalidated by a reboot; the device was revoked; there is a stray space from copy/paste; or the device table is full (8 devices). |
 | The door does not open | Check servo power and common ground, the signal wire on **GPIO 13**, and the Serial Monitor. The 5-second cooldown and the "already opening" guard can reject a second request. The app reports success after 5.2 s even if the servo is physically stuck (there is no door sensor). |
-| The app build fails because `.env` is missing | Run `cp .env.example frontend/.env` from the repo root before building. |
+| The app build fails because `.env` is missing | Run `cp frontend/.env.example frontend/.env` from the repo root before building. |
 | `pio` is not found | Install PlatformIO Core (`pip install platformio`) or use the VS Code PlatformIO extension. |
 | Android build fails | Run `flutter doctor` and install the missing Android SDK / Java 17 components. |
 
@@ -383,7 +383,6 @@ darna/
 │   ├── .env                     Your app config (gitignored)
 │   └── pubspec.yaml
 ├── docs/images/                 Screenshots for this README
-├── .env.example                 Template for frontend/.env
 ├── .gitignore
 ├── CONTRIBUTING.md
 ├── LICENSE
