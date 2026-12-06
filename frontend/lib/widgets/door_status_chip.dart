@@ -53,17 +53,21 @@ class DoorStatusChip extends StatelessWidget {
           width: 1,
         ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: foregroundColor, size: 18),
-          const SizedBox(width: 8),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelLarge
-                ?.copyWith(color: foregroundColor, fontWeight: FontWeight.w600),
-          ),
-        ],
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        child: Row(
+          key: ValueKey(status),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: foregroundColor, size: 18),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(color: foregroundColor, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:darna/services/session_auth_service.dart';
@@ -23,6 +24,7 @@ class _PinEntryDialogState extends State<PinEntryDialog>
 
   late AnimationController _shakeController;
   late Animation<double> _shakeAnimation;
+  Timer? _lockoutTimer;
 
   @override
   void initState() {
@@ -34,16 +36,52 @@ class _PinEntryDialogState extends State<PinEntryDialog>
     _shakeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _shakeController, curve: Curves.easeInOut),
     );
+    if (_sessionAuth.isLockedOut) {
+      _isError = true;
+      _startLockoutTimer();
+    }
   }
 
   @override
   void dispose() {
+    _lockoutTimer?.cancel();
     _shakeController.dispose();
     super.dispose();
   }
 
+  int _lockoutSeconds() {
+    return (_sessionAuth.lockoutRemaining.inMilliseconds / 1000)
+        .ceil()
+        .clamp(1, SessionAuthService.lockoutDuration.inSeconds);
+  }
+
+  void _startLockoutTimer() {
+    _lockoutTimer?.cancel();
+    _errorMessage = 'Too many attempts. Try again in ${_lockoutSeconds()}s.';
+    _lockoutTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (!_sessionAuth.isLockedOut) {
+        timer.cancel();
+        setState(() {
+          _isError = false;
+          _errorMessage = null;
+        });
+      } else {
+        setState(() {
+          _errorMessage =
+              'Too many attempts. Try again in ${_lockoutSeconds()}s.';
+        });
+      }
+    });
+  }
+
   void _onDigitPressed(String digit) {
-    if (_isSubmitting || _enteredPin.length >= 4) return;
+    if (_isSubmitting || _sessionAuth.isLockedOut || _enteredPin.length >= 4) {
+      return;
+    }
 
     setState(() {
       _enteredPin += digit;
@@ -57,7 +95,9 @@ class _PinEntryDialogState extends State<PinEntryDialog>
   }
 
   void _onBackspace() {
-    if (_isSubmitting || _enteredPin.isEmpty) return;
+    if (_isSubmitting || _sessionAuth.isLockedOut || _enteredPin.isEmpty) {
+      return;
+    }
 
     setState(() {
       _enteredPin = _enteredPin.substring(0, _enteredPin.length - 1);
@@ -88,10 +128,20 @@ class _PinEntryDialogState extends State<PinEntryDialog>
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } else {
-      // Incorrect PIN feedback
+      final lockedOut = _sessionAuth.isLockedOut;
+      final remaining = _sessionAuth.remainingAttempts;
+
       setState(() {
         _isError = true;
-        _errorMessage = 'Incorrect PIN. Please try again.';
+        if (lockedOut) {
+          _errorMessage =
+              'Too many attempts. Try again in ${_lockoutSeconds()}s.';
+        } else if (remaining <= 2) {
+          _errorMessage =
+              'Incorrect PIN. $remaining ${remaining == 1 ? 'attempt' : 'attempts'} left.';
+        } else {
+          _errorMessage = 'Incorrect PIN. Please try again.';
+        }
       });
 
       _shakeController.forward(from: 0.0);
@@ -100,11 +150,19 @@ class _PinEntryDialogState extends State<PinEntryDialog>
       await Future.delayed(const Duration(milliseconds: 400));
       if (!mounted) return;
 
-      setState(() {
-        _enteredPin = '';
-        _isError = false;
-        _isSubmitting = false;
-      });
+      if (lockedOut) {
+        setState(() {
+          _enteredPin = '';
+          _isSubmitting = false;
+        });
+        _startLockoutTimer();
+      } else {
+        setState(() {
+          _enteredPin = '';
+          _isError = false;
+          _isSubmitting = false;
+        });
+      }
     }
   }
 
@@ -131,13 +189,16 @@ class _PinEntryDialogState extends State<PinEntryDialog>
 
   Widget _buildDigitButton(String digit) {
     final theme = Theme.of(context);
+    final disabled = _isSubmitting || _sessionAuth.isLockedOut;
     return _buildKeypadButton(
-      onPressed: _isSubmitting ? null : () => _onDigitPressed(digit),
+      onPressed: disabled ? null : () => _onDigitPressed(digit),
       child: Text(
         digit,
         style: theme.textTheme.headlineSmall?.copyWith(
           fontWeight: FontWeight.bold,
-          color: theme.colorScheme.onSurface,
+          color: disabled
+              ? theme.colorScheme.onSurface.withValues(alpha: 0.3)
+              : theme.colorScheme.onSurface,
         ),
       ),
     );
@@ -317,12 +378,15 @@ class _PinEntryDialogState extends State<PinEntryDialog>
                         _buildDigitButton('0'),
                         // Backspace Button
                         _buildKeypadButton(
-                          onPressed: _enteredPin.isEmpty || _isSubmitting
+                          onPressed: _enteredPin.isEmpty ||
+                                  _isSubmitting ||
+                                  _sessionAuth.isLockedOut
                               ? null
                               : _onBackspace,
                           child: Icon(
                             Icons.backspace_outlined,
-                            color: _enteredPin.isEmpty
+                            color: _enteredPin.isEmpty ||
+                                    _sessionAuth.isLockedOut
                                 ? colorScheme.onSurfaceVariant.withValues(alpha: 0.3)
                                 : colorScheme.onSurface,
                             size: 20,

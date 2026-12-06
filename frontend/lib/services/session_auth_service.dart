@@ -10,19 +10,66 @@ class SessionAuthService {
   factory SessionAuthService() => _instance;
   SessionAuthService._internal();
 
+  static const int maxFailedAttempts = 5;
+  static const Duration lockoutDuration = Duration(seconds: 30);
+
   bool _isAuthenticated = false;
+  int _failedAttempts = 0;
+  DateTime? _lockoutUntil;
+  DateTime Function() _nowProvider = DateTime.now;
 
   /// Whether the user has authenticated with the PIN during the current app session.
   bool get isAuthenticated => _isAuthenticated;
 
+  void _clearExpiredLockout() {
+    if (_lockoutUntil != null && !_nowProvider().isBefore(_lockoutUntil!)) {
+      _lockoutUntil = null;
+      _failedAttempts = 0;
+    }
+  }
+
+  /// Whether PIN entry is currently locked out due to repeated failed attempts.
+  bool get isLockedOut {
+    _clearExpiredLockout();
+    return _lockoutUntil != null;
+  }
+
+  /// Remaining lockout duration, or [Duration.zero] if not locked out.
+  Duration get lockoutRemaining {
+    _clearExpiredLockout();
+    if (_lockoutUntil == null) return Duration.zero;
+    return _lockoutUntil!.difference(_nowProvider());
+  }
+
+  /// Number of consecutive failed PIN attempts in the current window.
+  int get failedAttempts {
+    _clearExpiredLockout();
+    return _failedAttempts;
+  }
+
+  /// Remaining attempts before temporary lockout triggers.
+  int get remainingAttempts {
+    _clearExpiredLockout();
+    return (maxFailedAttempts - _failedAttempts).clamp(0, maxFailedAttempts);
+  }
+
   /// Marks the current session as authenticated.
   void markAuthenticated() {
     _isAuthenticated = true;
+    _failedAttempts = 0;
+    _lockoutUntil = null;
   }
 
-  /// Resets session authentication (used for testing or explicit lock).
+  /// Resets session authentication and lockout state (used for testing or explicit lock).
   void resetSession() {
     _isAuthenticated = false;
+    _failedAttempts = 0;
+    _lockoutUntil = null;
+  }
+
+  /// Testing hook: override the clock used for lockout calculations.
+  void setTestNowProvider(DateTime Function()? provider) {
+    _nowProvider = provider ?? DateTime.now;
   }
 
   // Testing hook: allow unit tests to mock or set the PIN directly without loading files.
@@ -62,10 +109,20 @@ class SessionAuthService {
   bool get isPinConfigured => configuredPin != null;
 
   /// Verifies an entered PIN against the configured PIN.
-  /// Fails safely (returns false) if the PIN is not properly configured.
+  /// Fails safely (returns false) if the PIN is not properly configured or locked out.
   bool verifyPin(String enteredPin) {
+    if (isLockedOut) return false;
     final validPin = configuredPin;
     if (validPin == null) return false;
-    return validPin == enteredPin;
+    if (validPin == enteredPin) {
+      _failedAttempts = 0;
+      _lockoutUntil = null;
+      return true;
+    }
+    _failedAttempts++;
+    if (_failedAttempts >= maxFailedAttempts) {
+      _lockoutUntil = _nowProvider().add(lockoutDuration);
+    }
+    return false;
   }
 }

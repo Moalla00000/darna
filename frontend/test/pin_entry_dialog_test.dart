@@ -9,8 +9,14 @@ void main() {
 
   setUp(() {
     authService = SessionAuthService();
+    authService.setTestNowProvider(null);
     authService.resetSession();
     authService.setTestPin('4829');
+  });
+
+  tearDown(() {
+    authService.setTestNowProvider(null);
+    authService.resetSession();
   });
 
   Widget buildTestDialog({ThemeData? theme}) {
@@ -195,5 +201,74 @@ void main() {
 
     expect(find.text('Enter your PIN'), findsOneWidget);
     expect(find.text('5'), findsOneWidget);
+  });
+
+  testWidgets('locks out for 30s after 5 failed attempts and recovers after cooldown',
+      (WidgetTester tester) async {
+    var fakeNow = DateTime(2026, 12, 6, 22, 0, 0);
+    authService.setTestNowProvider(() => fakeNow);
+
+    await tester.pumpWidget(buildTestDialog());
+    await tester.tap(find.text('Open Dialog'));
+    await tester.pumpAndSettle();
+
+    Future<void> enterWrongPin() async {
+      await tester.tap(find.text('1'));
+      await tester.pump();
+      await tester.tap(find.text('2'));
+      await tester.pump();
+      await tester.tap(find.text('3'));
+      await tester.pump();
+      await tester.tap(find.text('4'));
+      await tester.pump();
+    }
+
+    // Attempts 1 & 2 -> generic message
+    await enterWrongPin();
+    expect(find.text('Incorrect PIN. Please try again.'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await enterWrongPin();
+    expect(find.text('Incorrect PIN. Please try again.'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Attempt 3 -> 2 attempts left
+    await enterWrongPin();
+    expect(find.text('Incorrect PIN. 2 attempts left.'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Attempt 4 -> 1 attempt left
+    await enterWrongPin();
+    expect(find.text('Incorrect PIN. 1 attempt left.'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Attempt 5 -> triggers 30s lockout
+    await enterWrongPin();
+    expect(find.text('Too many attempts. Try again in 30s.'), findsOneWidget);
+    expect(authService.isLockedOut, isTrue);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Tapping digits while locked out does nothing
+    await tester.tap(find.text('4'));
+    await tester.pump();
+    expect(authService.isAuthenticated, isFalse);
+
+    // Advance time by 30 seconds and let periodic timer tick
+    fakeNow = fakeNow.add(const Duration(seconds: 30));
+    await tester.pump(const Duration(seconds: 1));
+    expect(authService.isLockedOut, isFalse);
+
+    // Now entering correct PIN succeeds
+    await tester.tap(find.text('4'));
+    await tester.pump();
+    await tester.tap(find.text('8'));
+    await tester.pump();
+    await tester.tap(find.text('2'));
+    await tester.pump();
+    await tester.tap(find.text('9'));
+    await tester.pumpAndSettle();
+
+    expect(authService.isAuthenticated, isTrue);
+    expect(find.text('Enter your PIN'), findsNothing);
   });
 }
