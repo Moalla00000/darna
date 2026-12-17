@@ -224,12 +224,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 40),
-                Text(
-                  'v1.0.0',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurface.withValues(alpha: 0.3),
-                    fontSize: 10,
+                const SizedBox(height: 48),
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 1,
+                        color: colorScheme.outlineVariant.withValues(alpha: 0.25),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'v1.0.0',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurface.withValues(alpha: 0.4),
+                          fontSize: 11,
+                          letterSpacing: 1.4,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
